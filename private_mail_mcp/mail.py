@@ -145,10 +145,12 @@ class MailClient:
                 if not line:
                     continue
                 prefix, literal = line if isinstance(line, tuple) else (line, None)
-                match = re.fullmatch(rb'\(([^)]*)\) (?:NIL|"(?:[^"\\]|\\.)*") (.+)', prefix)
+                match = re.fullmatch(rb'\(([^)]*)\) (?:NIL|"((?:[^"\\]|\\.)*)") (.+)', prefix)
                 if not match:
                     raise MailError("Unsupported IMAP folder response.")
-                flags, name = match.groups()
+                flags, delimiter, name = match.groups()
+                if delimiter is not None:
+                    delimiter = re.sub(rb"\\(.)", rb"\1", delimiter).decode("ascii", "replace")
                 if literal is not None:
                     name = literal
                 elif name.startswith(b'"') and name.endswith(b'"'):
@@ -157,7 +159,7 @@ class MailClient:
                     raise MailError("Unsupported IMAP folder response.")
                 identity = folder_id(name)
                 folder_bytes(identity)
-                folders.append({"folder": identity, "name": display_folder(name), "selectable": b"\\noselect" not in flags.lower().split(), "flags": flags.decode("ascii", "replace").split()})
+                folders.append({"folder": identity, "name": display_folder(name), "delimiter": delimiter, "selectable": b"\\noselect" not in flags.lower().split(), "flags": flags.decode("ascii", "replace").split()})
                 if len(folders) >= self.config.max_folders:
                     break
             return {"folders": folders, "truncated": len(lines) > len(folders)}

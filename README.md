@@ -28,9 +28,11 @@ The installed `private-mail-mcp --config config.local.toml` command is equivalen
 
 | Tool | Inputs | Result |
 | --- | --- | --- |
-| `list_mailboxes` | None | Bounded folder list with display name, opaque `folder` identity, flags, and selectability. |
+| `list_mailboxes` | None | Bounded folder list with display name, opaque `folder` identity, hierarchy `delimiter`, flags, and selectability. |
 | `search_messages` | `folder`; optional `limit`, `since`, `before`, `sender`, `recipient`, `subject`, `unseen_only` | Newest UIDs first, bounded metadata, folder `uidvalidity`, match count, and truncation indicator. No bodies. |
 | `fetch_message` | `folder`, `uidvalidity`, `uid`; optional `include_body` (default true) | One message's metadata and bounded readable text, unless body is disabled. |
+
+Use the server's `delimiter` to display folder hierarchies. Split a display name on `/` only when the delimiter is `/`. A `null` delimiter (IMAP `NIL`) means a flat namespace. Always pass the original opaque `folder` value to search and fetch.
 
 Pass the opaque `folder` returned by the server unchanged. It encodes the exact IMAP wire folder name; the display name is not an identifier. A message identity is **folder + UIDVALIDITY + UID**. Search the folder first and pass its returned `uidvalidity` to fetch. A changed UIDVALIDITY produces an error requiring a fresh search; a vanished UID is never replaced with a sequence number or another message. Messages that disappear between search and metadata fetch are omitted.
 
