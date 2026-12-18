@@ -80,6 +80,18 @@ class MailTests(unittest.TestCase):
         self.assertTrue(kwargs["ssl_context"].check_hostname)
         self.assertEqual(self.fake.calls[-1], ("logout",))
 
+    def test_list_preserves_hierarchy_delimiters(self):
+        self.fake.rows = [
+            b'() "/" "Work/Archive.2026"',
+            (b'() "." {10}', b"Work.A/B/C"),
+            b'() NIL "A/B.C"',
+            b'() "\\\\" "Inbox"',
+        ]
+        folders = self.mail.list_mailboxes()["folders"]
+        self.assertEqual([row["delimiter"] for row in folders], ["/", ".", None, "\\"])
+        self.assertEqual([folder_bytes(row["folder"]) for row in folders],
+                         [b"Work/Archive.2026", b"Work.A/B/C", b"A/B.C", b"Inbox"])
+
     def test_folder_identity_quotes_unicode_and_literal(self):
         self.fake.rows = [b'(\\Noselect) "/" "A\\\"B"', (b'(\\HasNoChildren) "/" {5}', b"Other"), b'', b'() "/" "&AOQ-"']
         folders = self.mail.list_mailboxes()["folders"]
